@@ -3101,11 +3101,13 @@ GAMES.wall = root => {
   function startRandom(k, [px, py]){
     if (!(DOODLE_IMG.complete && DOODLE_IMG.naturalWidth)) return;
     const o = DOODLES[Math.floor(Math.random() * DOODLES.length)], size = k === 'left' ? 66 : 88, f = size / Math.max(o.w, o.h), iw = o.w * f, ih = o.h * f;
-    // まど・ドア・ロッカー・ペン置きの上には、かかない（おしたところが、そこなら何もしない。絵がかかるなら、近くのかけるところへずらす）
+    // まど・ドア・ロッカー・ペン置きの上には、かかない（おしたところが、そこなら何もしない）
     const inHole = (x, y) => HOLES[k].some(([hx, hy, hw, hh]) => x >= hx && x <= hx + hw && y >= hy && y <= hy + hh);
     if (inHole(px, py)) return;
     const fits = (x, y) => x - iw / 2 >= 6 && x + iw / 2 <= WW - 6 && y - ih / 2 >= 6 && y + ih / 2 <= WH - 8 && !HOLES[k].some(([hx, hy, hw, hh]) => x - iw / 2 < hx + hw && x + iw / 2 > hx && y - ih / 2 < hy + hh && y + ih / 2 > hy);
-    let spot = null;
+    // おしたところにそのままかけるなら、そこにかく。まどやペン置きにかかるときは、いちばん近くへずらすのではなく、近く（200以内）のかけるところの中から、ランダムにえらぶ
+    let spot = fits(px, py) ? [px, py] : null;
+    if (!spot){ const ok = []; for (let y = 6; y <= WH; y += 8) for (let x = 6; x <= WW; x += 8) if (Math.hypot(x - px, y - py) <= 200 && fits(x, y)) ok.push([x, y]); if (ok.length) spot = ok[Math.floor(Math.random() * ok.length)]; }
     for (let r = 0; r <= 240 && !spot; r += 4) for (let t = 0; t < 24 && !spot; t++){ const a = t / 24 * Math.PI * 2, x = px + Math.cos(a) * r, y = py + Math.sin(a) * r; if (fits(x, y)) spot = [x, y]; if (!r) break; }
     if (!spot) return;
     const [cx, cy] = spot, x0 = Math.floor(cx - iw / 2 - 3), y0 = Math.floor(cy - ih / 2 - 3), w = Math.ceil(iw + 6), h = Math.ceil(ih + 6);
